@@ -1,0 +1,90 @@
+{
+  "_meta": {
+    "name": "SDXL Inpainting",
+    "description": "Inpaint specific regions of an image using mask",
+    "category": "inpaint",
+    "required_inputs": ["prompt", "image", "mask"],
+    "optional_inputs": ["negative_prompt", "denoise_strength", "seed", "steps"]
+  },
+  "1": {
+    "class_type": "LoadImage",
+    "_meta": {"title": "Load Source Image"},
+    "inputs": {
+      "image": "{{image}}"
+    }
+  },
+  "2": {
+    "class_type": "LoadImage",
+    "_meta": {"title": "Load Mask"},
+    "inputs": {
+      "image": "{{mask}}"
+    }
+  },
+  "4": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sd_xl_base_1.0.safetensors"
+    }
+  },
+  "15": {
+    "class_type": "VAEEncode",
+    "_meta": {"title": "Encode Source Image"},
+    "inputs": {
+      "pixels": ["1", 0],
+      "vae": ["4", 2]
+    }
+  },
+  "16": {
+    "class_type": "SetLatentNoiseMask",
+    "_meta": {"title": "Apply Mask to Latent"},
+    "inputs": {
+      "samples": ["15", 0],
+      "mask": ["2", 0]
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "_meta": {"title": "Positive Prompt"},
+    "inputs": {
+      "text": "{{prompt}}",
+      "clip": ["4", 1]
+    }
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "_meta": {"title": "Negative Prompt"},
+    "inputs": {
+      "text": "{{negative_prompt|default:bad quality, worst quality, artifacts}}",
+      "clip": ["4", 1]
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": "{{seed|default:random}}",
+      "steps": "{{steps|default:30}}",
+      "cfg": 7.0,
+      "sampler_name": "dpmpp_2m_sde",
+      "scheduler": "karras",
+      "denoise": "{{denoise_strength|default:1.0}}",
+      "model": ["4", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["16", 0]
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["3", 0],
+      "vae": ["4", 2]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "inpaint_sdxl",
+      "images": ["8", 0]
+    }
+  }
+}

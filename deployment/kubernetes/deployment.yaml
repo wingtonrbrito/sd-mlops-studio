@@ -1,0 +1,317 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sd-mlops
+
+---
+# API Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sd-mlops-api
+  namespace: sd-mlops
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sd-mlops-api
+  template:
+    metadata:
+      labels:
+        app: sd-mlops-api
+    spec:
+      containers:
+        - name: api
+          image: sd-mlops-studio/api:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: SD_REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: sd-mlops-secrets
+                  key: redis-url
+            - name: SD_COMFYUI_URL
+              value: "http://sd-mlops-comfyui:8188"
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "500m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+
+---
+# API Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: sd-mlops-api
+  namespace: sd-mlops
+spec:
+  selector:
+    app: sd-mlops-api
+  ports:
+    - port: 80
+      targetPort: 8000
+  type: ClusterIP
+
+---
+# GPU Worker Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sd-mlops-worker
+  namespace: sd-mlops
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sd-mlops-worker
+  template:
+    metadata:
+      labels:
+        app: sd-mlops-worker
+    spec:
+      containers:
+        - name: worker
+          image: sd-mlops-studio/worker:latest
+          env:
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: sd-mlops-secrets
+                  key: redis-url
+          resources:
+            requests:
+              memory: "16Gi"
+              cpu: "4000m"
+              nvidia.com/gpu: 1
+            limits:
+              memory: "32Gi"
+              cpu: "8000m"
+              nvidia.com/gpu: 1
+          volumeMounts:
+            - name: models
+              mountPath: /app/models
+            - name: outputs
+              mountPath: /app/outputs
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: models-pvc
+        - name: outputs
+          persistentVolumeClaim:
+            claimName: outputs-pvc
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      nodeSelector:
+        accelerator: nvidia-gpu
+
+---
+# ComfyUI Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sd-mlops-comfyui
+  namespace: sd-mlops
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sd-mlops-comfyui
+  template:
+    metadata:
+      labels:
+        app: sd-mlops-comfyui
+    spec:
+      containers:
+        - name: comfyui
+          image: sd-mlops-studio/comfyui:latest
+          ports:
+            - containerPort: 8188
+          resources:
+            requests:
+              memory: "16Gi"
+              cpu: "4000m"
+              nvidia.com/gpu: 1
+            limits:
+              memory: "32Gi"
+              cpu: "8000m"
+              nvidia.com/gpu: 1
+          volumeMounts:
+            - name: models
+              mountPath: /app/ComfyUI/models
+            - name: outputs
+              mountPath: /app/ComfyUI/output
+          livenessProbe:
+            httpGet:
+              path: /system_stats
+              port: 8188
+            initialDelaySeconds: 60
+            periodSeconds: 30
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: models-pvc
+        - name: outputs
+          persistentVolumeClaim:
+            claimName: outputs-pvc
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      nodeSelector:
+        accelerator: nvidia-gpu
+
+---
+# ComfyUI Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: sd-mlops-comfyui
+  namespace: sd-mlops
+spec:
+  selector:
+    app: sd-mlops-comfyui
+  ports:
+    - port: 8188
+      targetPort: 8188
+  type: ClusterIP
+
+---
+# Redis Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: sd-mlops
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          ports:
+            - containerPort: 6379
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"
+
+---
+# Redis Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: sd-mlops
+spec:
+  selector:
+    app: redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+  type: ClusterIP
+
+---
+# Persistent Volume Claims
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: models-pvc
+  namespace: sd-mlops
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 100Gi
+  storageClassName: standard
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: outputs-pvc
+  namespace: sd-mlops
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: standard
+
+---
+# Ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sd-mlops-ingress
+  namespace: sd-mlops
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  tls:
+    - hosts:
+        - sd-mlops.example.com
+      secretName: sd-mlops-tls
+  rules:
+    - host: sd-mlops.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sd-mlops-api
+                port:
+                  number: 80
+
+---
+# Horizontal Pod Autoscaler for API
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: sd-mlops-api-hpa
+  namespace: sd-mlops
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: sd-mlops-api
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

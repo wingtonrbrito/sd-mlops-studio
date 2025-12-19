@@ -1,0 +1,112 @@
+{
+  "_meta": {
+    "name": "ControlNet Canny Edge",
+    "description": "Image generation guided by Canny edge detection for structural control",
+    "category": "controlnet",
+    "required_inputs": ["prompt", "control_image"],
+    "optional_inputs": ["negative_prompt", "controlnet_strength", "seed", "steps"]
+  },
+  "1": {
+    "class_type": "LoadImage",
+    "_meta": {"title": "Load Control Image"},
+    "inputs": {
+      "image": "{{control_image}}"
+    }
+  },
+  "2": {
+    "class_type": "CannyEdgePreprocessor",
+    "_meta": {"title": "Canny Edge Detection"},
+    "inputs": {
+      "image": ["1", 0],
+      "low_threshold": 100,
+      "high_threshold": 200,
+      "resolution": 1024
+    }
+  },
+  "4": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sd_xl_base_1.0.safetensors"
+    }
+  },
+  "11": {
+    "class_type": "ControlNetLoader",
+    "_meta": {"title": "Load ControlNet Model"},
+    "inputs": {
+      "control_net_name": "controlnet-canny-sdxl-1.0.safetensors"
+    }
+  },
+  "5": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "_meta": {"title": "Positive Prompt"},
+    "inputs": {
+      "text": "{{prompt}}",
+      "clip": ["4", 1]
+    }
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "_meta": {"title": "Negative Prompt"},
+    "inputs": {
+      "text": "{{negative_prompt|default:bad quality, worst quality, blurry}}",
+      "clip": ["4", 1]
+    }
+  },
+  "12": {
+    "class_type": "ControlNetApplyAdvanced",
+    "_meta": {"title": "Apply ControlNet"},
+    "inputs": {
+      "strength": "{{controlnet_strength|default:0.8}}",
+      "start_percent": 0.0,
+      "end_percent": 1.0,
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "control_net": ["11", 0],
+      "image": ["2", 0]
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": "{{seed|default:random}}",
+      "steps": "{{steps|default:30}}",
+      "cfg": 7.0,
+      "sampler_name": "dpmpp_2m_sde",
+      "scheduler": "karras",
+      "denoise": 1.0,
+      "model": ["4", 0],
+      "positive": ["12", 0],
+      "negative": ["12", 1],
+      "latent_image": ["5", 0]
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["3", 0],
+      "vae": ["4", 2]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "controlnet_canny",
+      "images": ["8", 0]
+    }
+  },
+  "13": {
+    "class_type": "PreviewImage",
+    "_meta": {"title": "Preview Edge Detection"},
+    "inputs": {
+      "images": ["2", 0]
+    }
+  }
+}

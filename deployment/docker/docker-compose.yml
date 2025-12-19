@@ -1,0 +1,108 @@
+version: '3.8'
+
+services:
+  # Redis for queue management
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # API Service
+  api:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.api
+    ports:
+      - "8000:8000"
+    environment:
+      - SD_REDIS_URL=redis://redis:6379/0
+      - SD_COMFYUI_URL=http://comfyui:8188
+      - SD_STORAGE_PATH=/app/outputs
+      - SD_MODELS_PATH=/app/models
+    volumes:
+      - outputs:/app/outputs
+      - models:/app/models
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # GPU Worker
+  worker:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.worker
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - MODELS_PATH=/app/models
+    volumes:
+      - outputs:/app/outputs
+      - models:/app/models
+      - datasets:/app/datasets
+    depends_on:
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # ComfyUI Server
+  comfyui:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.comfyui
+    ports:
+      - "8188:8188"
+    volumes:
+      - models:/app/ComfyUI/models
+      - outputs:/app/ComfyUI/output
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8188/system_stats"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  # MLflow for experiment tracking
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.9.0
+    ports:
+      - "5000:5000"
+    environment:
+      - MLFLOW_TRACKING_URI=http://0.0.0.0:5000
+    volumes:
+      - mlflow_data:/mlflow
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:///mlflow/mlflow.db --default-artifact-root /mlflow/artifacts
+
+volumes:
+  redis_data:
+  outputs:
+  models:
+  datasets:
+  mlflow_data:
+
+networks:
+  default:
+    name: sd-mlops-network

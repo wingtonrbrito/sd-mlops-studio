@@ -1,0 +1,35 @@
+# Inference Server Dependencies
+
+# Core ML
+torch>=2.1.0
+torchvision>=0.16.0
+torchaudio>=2.1.0
+
+# Diffusers ecosystem
+diffusers>=0.24.0
+transformers>=4.35.0
+accelerate>=0.25.0
+safetensors>=0.4.0
+
+# LoRA/PEFT
+peft>=0.7.0
+
+# Image processing
+Pillow>=10.0.0
+opencv-python>=4.8.0
+
+# Queue
+redis>=5.0.0
+celery>=5.3.0
+
+# Utilities
+numpy>=1.24.0
+scipy>=1.11.0
+tqdm>=4.66.0
+
+# Optional optimizations
+# xformers>=0.0.23  # Install separately with CUDA version match
+# bitsandbytes>=0.41.0  # For 8-bit optimizers
+
+# MLflow for tracking
+mlflow>=2.9.0

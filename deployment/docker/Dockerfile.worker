@@ -1,0 +1,46 @@
+# GPU Worker Dockerfile
+FROM nvidia/cuda:12.1-devel-ubuntu22.04
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    python3.11 \
+    python3-pip \
+    python3.11-venv \
+    git \
+    curl \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set Python 3.11 as default
+RUN update-alternatives --install /usr/bin/python python /usr/bin/python3.11 1 && \
+    update-alternatives --install /usr/bin/pip pip /usr/bin/pip3 1
+
+# Install PyTorch with CUDA support
+RUN pip install --no-cache-dir torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+
+# Install Python dependencies
+COPY inference/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Install xformers for memory efficient attention
+RUN pip install --no-cache-dir xformers
+
+# Copy application code
+COPY inference ./inference
+COPY training ./training
+COPY comfyui ./comfyui
+
+# Create directories
+RUN mkdir -p /app/models/checkpoints /app/models/loras /app/outputs /app/datasets
+
+# Environment variables
+ENV PYTHONUNBUFFERED=1
+ENV NVIDIA_VISIBLE_DEVICES=all
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+ENV TORCH_CUDA_ARCH_LIST="8.0 8.6 8.9 9.0"
+
+# Run Celery worker
+CMD ["celery", "-A", "inference.servers.worker", "worker", "--loglevel=info", "--concurrency=1"]

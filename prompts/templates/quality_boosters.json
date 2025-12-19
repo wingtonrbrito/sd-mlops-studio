@@ -1,0 +1,119 @@
+{
+  "_meta": {
+    "name": "Quality Booster Templates",
+    "description": "Prompt additions to improve image quality",
+    "version": "1.0"
+  },
+
+  "quality_tags": {
+    "photorealistic": [
+      "photorealistic",
+      "hyperrealistic",
+      "ultra realistic",
+      "raw photo",
+      "analog photo",
+      "film grain"
+    ],
+    "high_detail": [
+      "highly detailed",
+      "intricate details",
+      "sharp focus",
+      "8k uhd",
+      "high resolution",
+      "detailed textures"
+    ],
+    "lighting": [
+      "professional lighting",
+      "studio lighting",
+      "cinematic lighting",
+      "golden hour",
+      "soft lighting",
+      "dramatic lighting",
+      "volumetric lighting",
+      "ray tracing"
+    ],
+    "artistic": [
+      "masterpiece",
+      "award winning",
+      "trending on artstation",
+      "concept art",
+      "digital painting",
+      "illustration"
+    ],
+    "photography": [
+      "DSLR",
+      "85mm lens",
+      "f/1.4 aperture",
+      "bokeh",
+      "depth of field",
+      "shot on Canon EOS R5",
+      "Hasselblad"
+    ]
+  },
+
+  "style_presets": {
+    "portrait_photo": {
+      "positive": "professional portrait photography, studio lighting, sharp focus, 85mm lens, f/1.4 aperture, bokeh background, high detail skin texture, raw photo",
+      "negative": "bad quality, worst quality, blurry, out of focus, oversaturated, cartoon, anime, illustration"
+    },
+    "landscape_photo": {
+      "positive": "landscape photography, golden hour, dramatic sky, sharp focus, 8k uhd, high dynamic range, National Geographic style",
+      "negative": "bad quality, worst quality, blurry, oversaturated, artificial, fake, cgi"
+    },
+    "product_photo": {
+      "positive": "product photography, studio lighting, clean background, professional, commercial, sharp focus, high detail",
+      "negative": "bad quality, blurry, distorted, noise, artifacts"
+    },
+    "anime_style": {
+      "positive": "anime style, high quality anime, detailed anime art, vibrant colors, clean lines, studio ghibli quality",
+      "negative": "bad quality, low quality, blurry, deformed, ugly, amateur"
+    },
+    "concept_art": {
+      "positive": "concept art, digital painting, highly detailed, trending on artstation, cinematic, epic composition",
+      "negative": "bad quality, amateur, sketch, unfinished, simple"
+    },
+    "cinematic": {
+      "positive": "cinematic shot, movie still, dramatic lighting, 35mm film, anamorphic lens, color graded, professional cinematography",
+      "negative": "bad quality, amateur, tv show, soap opera, flat lighting"
+    }
+  },
+
+  "negative_presets": {
+    "general": "bad quality, worst quality, low quality, blurry, out of focus, noise, artifacts, jpeg artifacts, compression artifacts",
+    "anatomy": "deformed, disfigured, bad anatomy, wrong anatomy, extra limbs, missing limbs, floating limbs, mutated hands, extra fingers, missing fingers",
+    "face": "ugly face, deformed face, asymmetric face, cross-eyed, bad eyes, distorted face",
+    "body": "disproportioned body, bad proportions, long neck, elongated body",
+    "style": "cartoon, anime, 3d render, cgi, illustration, painting, drawing, sketch",
+    "text": "text, watermark, signature, logo, username, artist name"
+  },
+
+  "composition_tags": {
+    "framing": [
+      "close-up",
+      "medium shot",
+      "full body shot",
+      "wide shot",
+      "aerial view",
+      "low angle",
+      "high angle",
+      "dutch angle",
+      "over the shoulder"
+    ],
+    "composition": [
+      "rule of thirds",
+      "centered composition",
+      "symmetrical",
+      "leading lines",
+      "golden ratio",
+      "dynamic composition"
+    ],
+    "background": [
+      "simple background",
+      "clean background",
+      "detailed background",
+      "blurred background",
+      "bokeh background",
+      "gradient background"
+    ]
+  }
+}

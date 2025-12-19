@@ -1,0 +1,43 @@
+{
+  "pretrained_model_name_or_path": "stabilityai/stable-diffusion-xl-base-1.0",
+  "train_data_dir": "./datasets/my_dataset",
+  "output_dir": "./outputs",
+  "output_name": "my_lora",
+
+  "resolution": 1024,
+  "center_crop": true,
+
+  "network_dim": 32,
+  "network_alpha": 16,
+
+  "learning_rate": 1e-4,
+  "train_batch_size": 1,
+  "gradient_accumulation_steps": 4,
+  "max_train_steps": 1000,
+
+  "optimizer": "AdamW8bit",
+  "lr_scheduler": "cosine",
+  "warmup_steps": 100,
+
+  "mixed_precision": "fp16",
+  "gradient_checkpointing": true,
+
+  "caption_dropout_rate": 0.05,
+  "shuffle_caption": false,
+
+  "save_every_n_steps": 250,
+  "sample_every_n_steps": 250,
+
+  "sample_prompts": [
+    "a photo of sks person, professional headshot, studio lighting",
+    "a photo of sks person, casual portrait, natural lighting",
+    "a photo of sks person, artistic portrait, dramatic shadows"
+  ],
+
+  "num_workers": 4,
+  "seed": 42,
+
+  "use_mlflow": true,
+  "mlflow_uri": "http://localhost:5000",
+  "experiment_name": "lora-training"
+}
